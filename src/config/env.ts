@@ -32,6 +32,12 @@ const EnvSchema = z
       .min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
     BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
     FRONTEND_URL: z.url({ protocol: /^https?$/ }),
+    GOOGLE_CLIENT_ID: z.string().trim().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+    APPLE_CLIENT_ID: z.string().trim().optional(),
+    APPLE_CLIENT_SECRET: z.string().trim().optional(),
+    GITHUB_CLIENT_ID: z.string().trim().optional(),
+    GITHUB_CLIENT_SECRET: z.string().trim().optional(),
 
     REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(10000),
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { healthRouter } from "../modules/health/health.routes";
 import { preferencesRouter } from "../modules/preferences/preferences.routes";
+import { studyRouter } from "../modules/study/study.routes";
 import { usersRouter } from "../modules/users/users.routes";
 
 /**
@@ -12,6 +13,14 @@ import { usersRouter } from "../modules/users/users.routes";
  *   PATCH /api/v1/users/me                 — auth required
  *   GET   /api/v1/users/preferences        — auth required
  *   PATCH /api/v1/users/preferences        — auth required
+ *   POST  /api/v1/study/sessions           — auth required
+ *   GET   /api/v1/study/sessions           — auth required
+ *   GET   /api/v1/study/goal               — auth required
+ *   PATCH /api/v1/study/goal               — auth required
+ *   GET   /api/v1/study/pomodoro-settings  — auth required
+ *   PATCH /api/v1/study/pomodoro-settings  — auth required
+ *   GET   /api/v1/study/summary            — auth required
+ *   GET   /api/v1/study/calendar           — auth required
  */
 export const apiRouter: Router = Router();
 
@@ -20,3 +29,4 @@ apiRouter.use("/health", healthRouter);
 // the session is only resolved once per request.
 apiRouter.use("/v1/users/preferences", preferencesRouter);
 apiRouter.use("/v1/users", usersRouter);
+apiRouter.use("/v1/study", studyRouter);

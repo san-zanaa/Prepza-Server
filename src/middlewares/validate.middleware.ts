@@ -20,12 +20,7 @@ export function validate(source: "body" | "query" | "params", schema: ZodType) {
     if (source === "body") {
       req.body = result.data;
     } else if (source === "query") {
-      Object.assign(req.query as Record<string, unknown>, result.data);
-      for (const key of Object.keys(req.query as Record<string, unknown>)) {
-        if (!(key in (result.data as Record<string, unknown>))) {
-          delete (req.query as Record<string, unknown>)[key];
-        }
-      }
+      Object.defineProperty(req, "query", { value: result.data, configurable: true });
     } else {
       Object.assign(req.params as Record<string, unknown>, result.data);
     }
