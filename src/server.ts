@@ -2,6 +2,7 @@ import http from "node:http";
 import { createApp } from "./app";
 import { closeDatabase, connectDatabase } from "./config/database";
 import { env, isProduction } from "./config/env";
+import { createStudyIndexes } from "./modules/study/study.service";
 import { logger } from "./utils/logger";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -10,6 +11,7 @@ async function main(): Promise<void> {
   // Fail fast on a bad connection string / unreachable cluster BEFORE binding
   // the port, so orchestrators never route traffic to a dead instance.
   await connectDatabase();
+  await createStudyIndexes();
   logger.info("Database connected", { database: env.DB_NAME, environment: env.NODE_ENV });
 
   const app = createApp();

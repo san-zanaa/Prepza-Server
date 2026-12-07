@@ -4,7 +4,7 @@ Production-ready REST API for the **Prepza** platform — Express 5 + TypeScript
 
 This service owns authentication and the /api/v1 endpoints. Keep the existing MongoDB database and Better Auth secret when migrating existing accounts and sessions.
 
-The Next.js app in D:/all-tools routes authentication and versioned API requests to this service. See [Frontend connection](#frontend-connection) for local setup.
+The sibling `Prepza` Next.js app uses this service for sign-in and Focus Hub. See [Frontend connection](#frontend-connection) for local setup.
 
 ---
 
@@ -37,6 +37,7 @@ The Next.js app in D:/all-tools routes authentication and versioned API requests
 - **User profile** endpoints (`GET`/`PATCH /api/v1/users/me`).
 - **Preferences** endpoints (`GET`/`PATCH /api/v1/users/preferences`) with `language` (`en` \| `bn`), `theme` (`light` \| `dark` \| `system`), `fontSize` (`normal` \| `large`).
 - **CV Builder** stores private CVs in `user_cvs` with ownership and revision checks.
+- **Study Streak & Time Tracker** stores study sessions and daily goals and computes streaks, XP, and calendar totals for Focus Hub.
 - **Health check** at `GET /api/health` with a real MongoDB `ping`.
 - **Fail-fast environment validation** — the process refuses to start on a bad/missing variable and never prints secret values.
 - **Connect-before-listen** — the MongoDB handshake completes before the port is bound.
@@ -72,14 +73,16 @@ pages and API routes.
 
 1. Configure this repository using .env.example, then run npm.cmd run dev
    from PowerShell. The default backend URL is http://localhost:5000.
-2. Start the Next.js app in D:/all-tools on http://localhost:3000.
+2. Start the sibling `Prepza` app on `http://localhost:3000`.
 3. Verify http://localhost:5000/api/health reports the database as up.
    Visit http://localhost:3000/api/auth/get-session to verify the frontend
    can reach the auth API. A signed-out request returns null.
 
-Set PREPZA_API_URL in the Next.js environment before building and running the
-frontend when the backend uses a different origin. Set FRONTEND_URL on this
-server to the browser-facing frontend origin.
+Set `PREPZA_API_URL` and `NEXT_PUBLIC_API_URL` before building the frontend
+when the backend uses a different origin. The study client makes credentialed
+requests to `NEXT_PUBLIC_API_URL`. Set `FRONTEND_URL` on this server to the exact
+browser-facing frontend origin. In production, use HTTPS subdomains under
+the same parent domain and scope the session cookie to that domain.
 
 ### CV Builder API
 
@@ -90,3 +93,105 @@ All CV routes use the existing Better Auth session cookie.
 - `GET /api/v1/cvs/:id` opens one saved CV.
 - `PUT /api/v1/cvs/:id` updates a CV with `{ cv, revision }`.
 - `DELETE /api/v1/cvs/:id` deletes a CV with `{ revision }`.
+
+## 8. API reference
+
+The guest Pomodoro runs entirely in the frontend and sends no study
+requests. Signing in enables Strict Mode, which uses the endpoints below.
+All study endpoints require an authenticated session and return HTTP 401
+without one. Successful responses use the standard
+`{ success, message, data }` envelope. The optional
+`timezone` query parameter accepts an IANA timezone and defaults to
+`Asia/Dhaka`. Calendar keys are stored as local dates at session submission.
+Use the same timezone across requests for consistent day boundaries.
+
+A met day has a total at or above its saved goal. The current streak ends
+today if today's goal is met, or yesterday while today's goal is in progress.
+A missed past day breaks the streak. Goal edits apply from today onward.
+When today's goal changes, the current and longest streaks reflect the
+updated goal. XP and milestones already earned are retained.
+
+Both session sources count toward totals, goals, streaks, and XP. Clients
+submit a `pomodoro` session once per completed focus round and a `full`
+session when a full study timer is finished. Send only focused seconds
+in `durationSeconds` and omit breaks and pauses from that value.
+The API rejects future end dates and focus durations longer than the
+interval between the supplied timestamps.
+
+XP is awarded per full minute of cumulative study time, plus 50 XP the first
+time each day's goal is met. The 7-, 30-, and 100-day milestones award 100,
+300, and 1,000 XP once each. Each 500 XP advances the level, starting at level
+1. Retrying a session or raising and lowering a goal cannot repeat an award.
+
+| Method | Path | Input and result |
+| --- | --- | --- |
+| POST | `/api/v1/study/sessions` | JSON with required `source` (`pomodoro` or `full`), ISO timestamps `startedAt` and `endedAt`, integer `durationSeconds`, and optional `subject` of up to 40 characters. Returns the recorded session. Sessions spanning midnight are allocated proportionally across local days. Repeating the same session does not add study time or XP. |
+| GET | `/api/v1/study/sessions` | Optional `limit` (1 to 100, default 20) and `cursor` from the previous response. Returns `items` sorted by end time descending, each with its `source`, and `nextCursor` (null on the last page). |
+| GET | `/api/v1/study/goal` | Returns `dailyGoalMinutes`, defaulting to 180. |
+| PATCH | `/api/v1/study/goal` | JSON with integer `dailyGoalMinutes` (15 to 960). Returns the updated goal. Earlier dates retain their goal snapshots. |
+| GET | `/api/v1/study/pomodoro-settings` | Returns the complete Pomodoro settings object. Unset fields use the defaults below. |
+| PATCH | `/api/v1/study/pomodoro-settings` | JSON with at least one setting from the table below. Returns the complete updated settings. Omitted fields retain their current values. |
+| GET | `/api/v1/study/summary` | Returns `todaySeconds`, `weekSeconds` (Monday through today), `monthSeconds`, `currentStreak`, `longestStreak`, `dailyGoalMinutes`, `goalMetToday`, `xp`, `level`, and `nextMilestone` (a `{ days, xp }` object or null). |
+| GET | `/api/v1/study/calendar` | Required inclusive `from` and `to` dates in `YYYY-MM-DD` format. Returns up to 400 daily rows, including zero-study days. Each row has `dateKey`, `totalSeconds`, `goalSecondsSnapshot`, and `goalMet`. |
+
+| Integer setting | Default | Inclusive range |
+| --- | --- | --- |
+| `focusMinutes` | 25 | 1 to 120 |
+| `shortBreakMinutes` | 5 | 1 to 30 |
+| `longBreakMinutes` | 15 | 1 to 60 |
+| `roundsBeforeLongBreak` | 4 | 2 to 8 |
+
+## 10. Authentication
+
+Set both the client ID and secret for each provider you want to enable in
+`.env`, then restart Prepza-Server. Email and password sign-in remains
+available when social providers are unconfigured.
+
+| Provider | Server environment variables | Callback path |
+| --- | --- | --- |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `/api/auth/callback/google` |
+| Apple | `APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET` | `/api/auth/callback/apple` |
+| GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | `/api/auth/callback/github` |
+
+Register each complete callback URL with its provider using the origin in
+`BETTER_AUTH_URL`. When using the frontend proxy in production, set
+`BETTER_AUTH_URL` and `FRONTEND_URL` to the public frontend origin so OAuth
+starts and returns on the same host. Keep `PREPZA_API_URL` pointed at the
+Express upstream.
+
+Apple requires an Apple Developer Services ID, a signed client-secret JWT
+that must be renewed before expiry, and a registered HTTPS domain. Apple
+callbacks require a domain other than localhost. For a GitHub App, grant
+read-only access to email addresses.
+
+## 11. Database
+
+Study writes use MongoDB transactions across three collections. Use Atlas
+or a MongoDB replica set with transaction support for local development.
+The server creates the study indexes before accepting requests.
+
+- `study_sessions` stores accepted sessions and their source. Existing sessions without a source are returned as `full`. The newest-first index supports pagination, and a unique user/start/end index guards against duplicate submissions.
+- `study_days` stores daily totals and goal snapshots with a unique index on `(userId, dateKey)`. Each day can earn its goal bonus once.
+- `study_profiles` stores one profile per user, including the current goal, goal history, XP, longest streak, awarded milestones, and `pomodoroSettings`. Profiles saved before Pomodoro settings were available receive the defaults for any unset fields.
+
+## 16. Verification results
+
+Run `npm run typecheck`, `npm run lint`, and `npm run build`. With a
+transaction-capable MongoDB instance and a disposable account, use these
+checks to verify the API:
+
+1. Open the frontend as a guest and check the Network panel for zero
+   `/api/v1/study` requests while using Pomodoro. Call
+   `GET /api/v1/study/summary` directly without a session cookie and confirm
+   HTTP 401. Sign in and repeat the call to check the Strict Mode account's
+   initial stats.
+2. Record time below today's goal with a goal met yesterday. The current
+   streak should stay the same. Complete today's goal and check that the
+   streak rises by one and XP rises by the study-minute award plus 50.
+   Replay the same session and raise then restore the goal to verify that
+   the bonus is awarded once.
+3. Record a goal met two days ago with no study yesterday and today's goal
+   still in progress. Confirm that the current streak is zero.
+4. Submit a 600-second session from 23:55 to 00:05 Dhaka time on two
+   otherwise empty dates. Confirm that the calendar returns 300 seconds for
+   each date and preserves their goal snapshots.

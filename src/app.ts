@@ -4,7 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { toNodeHandler } from "better-auth/node";
 import { allowedOrigins, env, isProduction } from "./config/env";
-import { auth, AUTH_ROUTES_BASE } from "./lib/auth";
+import { APPLE_ORIGIN, appleSignInEnabled, auth, AUTH_ROUTES_BASE } from "./lib/auth";
 import { apiRouter } from "./routes/index";
 import { ApiError } from "./utils/ApiError";
 import { errorHandler } from "./middlewares/error.middleware";
@@ -64,28 +64,36 @@ export function createApp(): Express {
   );
 
   // --- CORS: explicit allow-list, credentials on, never `*` ---------------
-  app.use(
-    cors({
-      origin(origin, callback) {
-        // No Origin header = same-origin navigation, curl, or a server
-        // caller. Browsers always send one for cross-origin requests.
-        if (!origin) {
-          callback(null, true);
-          return;
-        }
-        const allowed = allowedOrigins.includes(origin.replace(/\/$/, ""));
-        // Rejecting with an error (instead of `callback(null, false)`) makes
-        // the request land in our 403 handler rather than silently losing the
-        // CORS headers and falling through to Express' own OPTIONS reply.
-        callback(allowed ? null : ApiError.forbidden("Origin is not allowed"), allowed);
-      },
-      credentials: env.CORS_CREDENTIALS,
-      methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-      exposedHeaders: ["X-Request-Id"],
-      maxAge: 86400,
-    })
-  );
+  const browserCors = cors({
+    origin(origin, callback) {
+      // No Origin header = same-origin navigation, curl, or a server
+      // caller. Browsers always send one for cross-origin requests.
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const allowed = allowedOrigins.includes(origin.replace(/\/$/, ""));
+      // Rejecting with an error (instead of `callback(null, false)`) makes
+      // the request land in our 403 handler rather than silently losing the
+      // CORS headers and falling through to Express' own OPTIONS reply.
+      callback(allowed ? null : ApiError.forbidden("Origin is not allowed"), allowed);
+    },
+    credentials: env.CORS_CREDENTIALS,
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    exposedHeaders: ["X-Request-Id"],
+    maxAge: 86400,
+  });
+  app.use((req, res, next) => {
+    // Sign in with Apple returns via a top-level form POST. Better Auth
+    // validates the OAuth state; other routes still enforce the CORS allow-list.
+    if (appleSignInEnabled && req.method === "POST"
+      && req.path === `${AUTH_ROUTES_BASE}/callback/apple` && req.get("origin") === APPLE_ORIGIN) {
+      next();
+      return;
+    }
+    browserCors(req, res, next);
+  });
 
   app.use(morgan(accessLogFormat));
 
