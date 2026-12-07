@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { cvsRouter } from "../modules/cvs/cvs.routes";
 import { healthRouter } from "../modules/health/health.routes";
 import { preferencesRouter } from "../modules/preferences/preferences.routes";
 import { usersRouter } from "../modules/users/users.routes";
@@ -20,3 +21,4 @@ apiRouter.use("/health", healthRouter);
 // the session is only resolved once per request.
 apiRouter.use("/v1/users/preferences", preferencesRouter);
 apiRouter.use("/v1/users", usersRouter);
+apiRouter.use("/v1/cvs", cvsRouter);

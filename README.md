@@ -36,6 +36,7 @@ The Next.js app in D:/all-tools routes authentication and versioned API requests
 - **Better Auth pass-through** at `/api/auth/*` — sign-up, sign-in, sign-out, get-session, update-user, etc., unwrapped, with cookie-based sessions shared with the frontend.
 - **User profile** endpoints (`GET`/`PATCH /api/v1/users/me`).
 - **Preferences** endpoints (`GET`/`PATCH /api/v1/users/preferences`) with `language` (`en` \| `bn`), `theme` (`light` \| `dark` \| `system`), `fontSize` (`normal` \| `large`).
+- **CV Builder** stores private CVs in `user_cvs` with ownership and revision checks.
 - **Health check** at `GET /api/health` with a real MongoDB `ping`.
 - **Fail-fast environment validation** — the process refuses to start on a bad/missing variable and never prints secret values.
 - **Connect-before-listen** — the MongoDB handshake completes before the port is bound.
@@ -79,3 +80,13 @@ pages and API routes.
 Set PREPZA_API_URL in the Next.js environment before building and running the
 frontend when the backend uses a different origin. Set FRONTEND_URL on this
 server to the browser-facing frontend origin.
+
+### CV Builder API
+
+All CV routes use the existing Better Auth session cookie.
+
+- `GET /api/v1/cvs` lists the signed-in user's saved CV titles.
+- `POST /api/v1/cvs` creates or duplicates a CV from `{ cv }`.
+- `GET /api/v1/cvs/:id` opens one saved CV.
+- `PUT /api/v1/cvs/:id` updates a CV with `{ cv, revision }`.
+- `DELETE /api/v1/cvs/:id` deletes a CV with `{ revision }`.
