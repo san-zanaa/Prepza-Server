@@ -4,14 +4,10 @@ import { allowedOrigins, env } from "../config/env";
 import { getDb, getMongoClient } from "../config/database";
 
 export const AUTH_ROUTES_BASE = "/api/auth";
-export const APPLE_ORIGIN = "https://appleid.apple.com";
 
 function oauthCredentials(clientId?: string, clientSecret?: string) {
   return clientId && clientSecret ? { clientId, clientSecret } : undefined;
 }
-
-const apple = oauthCredentials(env.APPLE_CLIENT_ID, env.APPLE_CLIENT_SECRET);
-export const appleSignInEnabled = Boolean(apple);
 
 /** The Next.js frontend proxies sign-in to this Better Auth instance. */
 export const auth = betterAuth({
@@ -19,15 +15,14 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
 
-  // Apple sends its OAuth callback from a separate origin.
-  trustedOrigins: apple ? [...allowedOrigins, APPLE_ORIGIN] : allowedOrigins,
+  trustedOrigins: allowedOrigins,
 
   database: mongodbAdapter(getDb(), { client: getMongoClient() }),
 
   socialProviders: {
+    // Google is the only social provider. Email/password sign-in keeps
+    // working when GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are unset.
     google: oauthCredentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
-    apple,
-    github: oauthCredentials(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
   },
 
   emailAndPassword: {

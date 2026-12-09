@@ -4,7 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { toNodeHandler } from "better-auth/node";
 import { allowedOrigins, env, isProduction } from "./config/env";
-import { APPLE_ORIGIN, appleSignInEnabled, auth, AUTH_ROUTES_BASE } from "./lib/auth";
+import { auth, AUTH_ROUTES_BASE } from "./lib/auth";
 import { apiRouter } from "./routes/index";
 import { ApiError } from "./utils/ApiError";
 import { errorHandler } from "./middlewares/error.middleware";
@@ -84,16 +84,7 @@ export function createApp(): Express {
     exposedHeaders: ["X-Request-Id"],
     maxAge: 86400,
   });
-  app.use((req, res, next) => {
-    // Sign in with Apple returns via a top-level form POST. Better Auth
-    // validates the OAuth state; other routes still enforce the CORS allow-list.
-    if (appleSignInEnabled && req.method === "POST"
-      && req.path === `${AUTH_ROUTES_BASE}/callback/apple` && req.get("origin") === APPLE_ORIGIN) {
-      next();
-      return;
-    }
-    browserCors(req, res, next);
-  });
+  app.use(browserCors);
 
   app.use(morgan(accessLogFormat));
 

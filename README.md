@@ -143,26 +143,23 @@ time each day's goal is met. The 7-, 30-, and 100-day milestones award 100,
 
 ## 10. Authentication
 
-Set both the client ID and secret for each provider you want to enable in
-`.env`, then restart Prepza-Server. Email and password sign-in remains
-available when social providers are unconfigured.
+Set both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then restart
+Prepza-Server to enable Google sign-in. Leaving them empty disables social
+sign-in; email and password sign-in stays available.
 
 | Provider | Server environment variables | Callback path |
 | --- | --- | --- |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `/api/auth/callback/google` |
-| Apple | `APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET` | `/api/auth/callback/apple` |
-| GitHub | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | `/api/auth/callback/github` |
 
-Register each complete callback URL with its provider using the origin in
-`BETTER_AUTH_URL`. When using the frontend proxy in production, set
+Register the complete callback URL with Google using the origin in
+`BETTER_AUTH_URL` — `http://localhost:5000/api/auth/callback/google` in
+development. When using the frontend proxy in production, set
 `BETTER_AUTH_URL` and `FRONTEND_URL` to the public frontend origin so OAuth
 starts and returns on the same host. Keep `PREPZA_API_URL` pointed at the
 Express upstream.
 
-Apple requires an Apple Developer Services ID, a signed client-secret JWT
-that must be renewed before expiry, and a registered HTTPS domain. Apple
-callbacks require a domain other than localhost. For a GitHub App, grant
-read-only access to email addresses.
+Restart the server after changing `.env`; the credentials are read once at
+startup.
 
 ## 11. Database
 
