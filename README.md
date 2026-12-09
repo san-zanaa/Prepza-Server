@@ -161,6 +161,12 @@ Express upstream.
 Restart the server after changing `.env`; the credentials are read once at
 startup.
 
+Google sign-in creates the account on first use. Prepza does not verify email
+addresses locally, so an address that already has a password account cannot
+silently take it over: Google sign-in for that address returns
+`account_not_linked`, and the sign-in page tells the user to sign in with
+their password instead.
+
 ## 11. Database
 
 Study writes use MongoDB transactions across three collections. Use Atlas

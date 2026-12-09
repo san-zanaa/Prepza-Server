@@ -25,6 +25,15 @@ export const auth = betterAuth({
     google: oauthCredentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
   },
 
+  account: {
+    accountLinking: {
+      // Google vouches for the address it returns, so a Google identity can
+      // be linked into an existing Prepza account on first sign-in instead of
+      // failing with "account not linked".
+      trustedProviders: ["google"],
+    },
+  },
+
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
