@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { ZodError, type ZodType } from "zod";
-import { isProduction } from "../config/env";
-import { ApiError } from "../utils/ApiError";
+import { isProduction } from "../config/env.js";
+import { ApiError } from "../utils/ApiError.js";
 
 /**
  * Builds a Zod validator for `source` ("body" | "query" | "params").

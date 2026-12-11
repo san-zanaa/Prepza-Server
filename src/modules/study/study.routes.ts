@@ -1,13 +1,13 @@
 ﻿import { Router } from "express";
-import { attachSession, requireAuth } from "../../middlewares/auth.middleware";
-import { validate } from "../../middlewares/validate.middleware";
+import { attachSession, requireAuth } from "../../middlewares/auth.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
 import {
   getCalendarHandler, getGoalHandler, getPomodoroSettingsHandler, getSummaryHandler,
   listSessionsHandler, recordSessionHandler, updateGoalHandler, updatePomodoroSettingsHandler,
-} from "./study.controller";
+} from "./study.controller.js";
 import {
   calendarQuery, emptyBody, goalBody, pomodoroSettingsBody, sessionBody, sessionQuery, timezoneQuery,
-} from "./study.schemas";
+} from "./study.schemas.js";
 
 export const studyRouter: Router = Router();
 

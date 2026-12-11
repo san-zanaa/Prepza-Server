@@ -1,7 +1,7 @@
 import { ObjectId, type Collection } from "mongodb";
-import { getDb } from "../../config/database";
-import { ApiError } from "../../utils/ApiError";
-import type { Cv } from "./cvs.schemas";
+import { getDb } from "../../config/database.js";
+import { ApiError } from "../../utils/ApiError.js";
+import type { Cv } from "./cvs.schemas.js";
 
 interface CvRecord {
   _id: ObjectId;

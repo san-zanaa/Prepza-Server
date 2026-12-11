@@ -1,7 +1,7 @@
 import type { User } from "better-auth";
-import { auth } from "../../lib/auth";
-import { ApiError } from "../../utils/ApiError";
-import type { UpdateProfileInput } from "./users.schemas";
+import { auth } from "../../lib/auth.js";
+import { ApiError } from "../../utils/ApiError.js";
+import type { UpdateProfileInput } from "./users.schemas.js";
 
 /** Public projection of a user — never leaks provider/account internals. */
 export interface PublicUser {

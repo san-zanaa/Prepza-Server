@@ -1,5 +1,5 @@
 import { MongoClient, type Db } from "mongodb";
-import { env } from "./env";
+import { env } from "./env.js";
 
 /**
  * Single shared MongoClient for the whole process.

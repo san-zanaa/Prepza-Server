@@ -1,14 +1,14 @@
 ﻿import type { Request, Response } from "express";
-import { ApiError } from "../../utils/ApiError";
-import { ApiResponse } from "../../utils/ApiResponse";
-import { asyncHandler } from "../../utils/asyncHandler";
+import { ApiError } from "../../utils/ApiError.js";
+import { ApiResponse } from "../../utils/ApiResponse.js";
+import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
   getCalendar, getGoal, getPomodoroSettings, getSummary, listSessions, recordSession, updateGoal,
   updatePomodoroSettings,
-} from "./study.service";
+} from "./study.service.js";
 import type {
   CalendarQuery, GoalInput, PomodoroSettingsInput, SessionInput, SessionQuery, TimezoneQuery,
-} from "./study.schemas";
+} from "./study.schemas.js";
 
 function requireUserId(req: Request): string {
   if (!req.user) throw ApiError.unauthorized("You must be signed in to access this resource");

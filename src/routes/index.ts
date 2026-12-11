@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { cvsRouter } from "../modules/cvs/cvs.routes";
-import { healthRouter } from "../modules/health/health.routes";
-import { preferencesRouter } from "../modules/preferences/preferences.routes";
-import { studyRouter } from "../modules/study/study.routes";
-import { usersRouter } from "../modules/users/users.routes";
+import { cvsRouter } from "../modules/cvs/cvs.routes.js";
+import { healthRouter } from "../modules/health/health.routes.js";
+import { preferencesRouter } from "../modules/preferences/preferences.routes.js";
+import { studyRouter } from "../modules/study/study.routes.js";
+import { usersRouter } from "../modules/users/users.routes.js";
 
 /**
  * Versioned REST surface.

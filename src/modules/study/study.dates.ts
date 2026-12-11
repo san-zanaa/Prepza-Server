@@ -1,4 +1,4 @@
-﻿import { DAY_MS } from "./study.schemas";
+﻿import { DAY_MS } from "./study.schemas.js";
 
 export function dayFormatter(timezone: string) {
   const formatter = new Intl.DateTimeFormat("en-CA", {

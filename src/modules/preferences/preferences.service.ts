@@ -1,10 +1,10 @@
 import type { Collection, Document } from "mongodb";
-import { getDb } from "../../config/database";
+import { getDb } from "../../config/database.js";
 import {
   PREFERENCE_DEFAULTS,
   type Preferences,
   type UpdatePreferencesInput,
-} from "./preferences.schemas";
+} from "./preferences.schemas.js";
 
 const COLLECTION_NAME = "user_preferences";
 

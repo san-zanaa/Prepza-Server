@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
-import { ApiResponse } from "../../utils/ApiResponse";
-import { ApiError } from "../../utils/ApiError";
-import { asyncHandler } from "../../utils/asyncHandler";
-import { toWebHeaders } from "../../utils/headers";
-import { toPublicUser, updateCurrentUser } from "./users.service";
-import type { UpdateProfileInput } from "./users.schemas";
+import { ApiResponse } from "../../utils/ApiResponse.js";
+import { ApiError } from "../../utils/ApiError.js";
+import { asyncHandler } from "../../utils/asyncHandler.js";
+import { toWebHeaders } from "../../utils/headers.js";
+import { toPublicUser, updateCurrentUser } from "./users.service.js";
+import type { UpdateProfileInput } from "./users.schemas.js";
 
 /**
  * `GET /api/v1/users/me`

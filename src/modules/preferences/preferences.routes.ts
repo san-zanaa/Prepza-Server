@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { attachSession, requireAuth } from "../../middlewares/auth.middleware";
-import { validate } from "../../middlewares/validate.middleware";
-import { getPreferencesHandler, updatePreferencesHandler } from "./preferences.controller";
-import { updatePreferencesSchema } from "./preferences.schemas";
+import { attachSession, requireAuth } from "../../middlewares/auth.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
+import { getPreferencesHandler, updatePreferencesHandler } from "./preferences.controller.js";
+import { updatePreferencesSchema } from "./preferences.schemas.js";
 
 export const preferencesRouter: Router = Router();
 

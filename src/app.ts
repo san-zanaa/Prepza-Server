@@ -1,15 +1,19 @@
-import express, { type Express, type Request, type Response } from "express";
+import express, { type Express, type Request, type RequestHandler, type Response } from "express";
 import cors from "cors";
-import helmet from "helmet";
+import helmetExport, { type HelmetOptions } from "helmet";
 import morgan from "morgan";
 import { toNodeHandler } from "better-auth/node";
-import { allowedOrigins, env, isProduction } from "./config/env";
-import { auth, AUTH_ROUTES_BASE } from "./lib/auth";
-import { apiRouter } from "./routes/index";
-import { ApiError } from "./utils/ApiError";
-import { errorHandler } from "./middlewares/error.middleware";
-import { notFoundHandler } from "./middlewares/not-found.middleware";
-import { logger } from "./utils/logger";
+import { allowedOrigins, env, isProduction } from "./config/env.js";
+import { auth, AUTH_ROUTES_BASE } from "./lib/auth.js";
+import { apiRouter } from "./routes/index.js";
+import { ApiError } from "./utils/ApiError.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
+import { notFoundHandler } from "./middlewares/not-found.middleware.js";
+import { logger } from "./utils/logger.js";
+
+// Vercel's TypeScript tracer can resolve Helmet's CommonJS declaration for
+// this import. The ESM default is the callable middleware factory.
+const helmet = helmetExport as unknown as (options: HelmetOptions) => RequestHandler;
 
 /** Strips the query string — it can carry tokens (`?token=…`). */
 function safeUrl(originalUrl: string): string {

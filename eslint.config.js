@@ -1,8 +1,8 @@
 // ESLint flat config (ESLint 10 + typescript-eslint 8)
-const js = require("@eslint/js");
-const tseslint = require("typescript-eslint");
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
 
-module.exports = tseslint.config(
+export default tseslint.config(
   {
     ignores: ["node_modules/**", "dist/**", "coverage/**"],
   },
@@ -20,18 +20,6 @@ module.exports = tseslint.config(
       eqeqeq: ["error", "smart"],
       "prefer-const": "error",
       "no-var": "error",
-    },
-  },
-  {
-    // Flat config file itself runs on plain CommonJS.
-    files: ["eslint.config.js"],
-    languageOptions: {
-      sourceType: "commonjs",
-      globals: { require: "readonly", module: "readonly", process: "readonly" },
-    },
-    rules: {
-      "@typescript-eslint/no-require-imports": "off",
-      "no-undef": "off",
     },
   },
   {

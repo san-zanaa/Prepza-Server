@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
-import { ApiError, isApiError } from "../utils/ApiError";
-import { logger } from "../utils/logger";
+import { ApiError, isApiError } from "../utils/ApiError.js";
+import { logger } from "../utils/logger.js";
 import {
   fromBodyParserError,
   isZodError,
   publicServerErrorMessage,
   zodErrorToApiError,
-} from "./validate.middleware";
+} from "./validate.middleware.js";
 
 /**
  * Terminal error handler. Every error in the app funnels here and is rendered

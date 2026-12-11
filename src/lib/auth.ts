@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { allowedOrigins, env } from "../config/env";
-import { getDb, getMongoClient } from "../config/database";
+import { allowedOrigins, env } from "../config/env.js";
+import { getDb, getMongoClient } from "../config/database.js";
 
 export const AUTH_ROUTES_BASE = "/api/auth";
 

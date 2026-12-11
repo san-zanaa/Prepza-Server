@@ -1,4 +1,4 @@
-import { env, isProduction } from "../config/env";
+import { env, isProduction } from "../config/env.js";
 
 type Level = "debug" | "info" | "warn" | "error";
 

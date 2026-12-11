@@ -51,7 +51,7 @@ The sibling `Prepza` Next.js app uses this service for sign-in and Focus Hub. Se
 | Concern | Choice | Version |
 | --- | --- | --- |
 | Runtime | Node.js | 24.x |
-| Language | TypeScript (CommonJS, `strict`) | 5.9.3 |
+| Language | TypeScript (ES modules, `strict`) | 5.9.3 |
 | HTTP | Express | 5.3.0 |
 | Validation | Zod | 4.6.7 |
 | Auth | Better Auth + `@better-auth/mongo-adapter` | 1.7.29 |

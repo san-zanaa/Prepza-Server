@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import { pingDatabase } from "../../config/database";
-import { env } from "../../config/env";
-import { ApiResponse } from "../../utils/ApiResponse";
+import { pingDatabase } from "../../config/database.js";
+import { env } from "../../config/env.js";
+import { ApiResponse } from "../../utils/ApiResponse.js";
 
 const startedAt = Date.now();
 

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Prepza backend API - Express + TypeScript + MongoDB + Better Auth",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "main": "dist/server.js",
   "engines": {
     "node": "24.x"

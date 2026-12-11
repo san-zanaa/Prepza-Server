@@ -1,11 +1,11 @@
 import { MongoServerError, ObjectId, type ClientSession } from "mongodb";
-import { getDb, getMongoClient } from "../../config/database";
-import { ApiError } from "../../utils/ApiError";
-import { dayFormatter, shiftDay, splitSession } from "./study.dates";
+import { getDb, getMongoClient } from "../../config/database.js";
+import { ApiError } from "../../utils/ApiError.js";
+import { dayFormatter, shiftDay, splitSession } from "./study.dates.js";
 import {
   DEFAULT_GOAL, MILESTONES, POMODORO_DEFAULTS, type CalendarQuery,
   type PomodoroSettings, type PomodoroSettingsInput, type SessionInput, type SessionQuery,
-} from "./study.schemas";
+} from "./study.schemas.js";
 
 interface StudySession extends Omit<SessionInput, "source"> {
   source?: SessionInput["source"];

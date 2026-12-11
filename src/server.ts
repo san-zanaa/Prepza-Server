@@ -1,9 +1,9 @@
 import http from "node:http";
-import app from "./app";
-import { closeDatabase, connectDatabase } from "./config/database";
-import { env, isProduction } from "./config/env";
-import { createStudyIndexes } from "./modules/study/study.service";
-import { logger } from "./utils/logger";
+import app from "./app.js";
+import { closeDatabase, connectDatabase } from "./config/database.js";
+import { env, isProduction } from "./config/env.js";
+import { createStudyIndexes } from "./modules/study/study.service.js";
+import { logger } from "./utils/logger.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 

@@ -1,10 +1,10 @@
 import { Router, type Request } from "express";
-import { attachSession, requireAuth } from "../../middlewares/auth.middleware";
-import { validate } from "../../middlewares/validate.middleware";
-import { ApiResponse } from "../../utils/ApiResponse";
-import { ApiError } from "../../utils/ApiError";
-import { createCvSchema, cvIdSchema, deleteCvSchema, updateCvSchema, type Cv } from "./cvs.schemas";
-import { createCv, deleteCv, listCvs, readCv, updateCv } from "./cvs.service";
+import { attachSession, requireAuth } from "../../middlewares/auth.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
+import { ApiResponse } from "../../utils/ApiResponse.js";
+import { ApiError } from "../../utils/ApiError.js";
+import { createCvSchema, cvIdSchema, deleteCvSchema, updateCvSchema, type Cv } from "./cvs.schemas.js";
+import { createCv, deleteCv, listCvs, readCv, updateCv } from "./cvs.service.js";
 
 export const cvsRouter: Router = Router();
 

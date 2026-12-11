@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { attachSession, requireAuth } from "../../middlewares/auth.middleware";
-import { validate } from "../../middlewares/validate.middleware";
-import { getMe, updateMe } from "./users.controller";
-import { updateProfileSchema } from "./users.schemas";
+import { attachSession, requireAuth } from "../../middlewares/auth.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
+import { getMe, updateMe } from "./users.controller.js";
+import { updateProfileSchema } from "./users.schemas.js";
 
 export const usersRouter: Router = Router();
 

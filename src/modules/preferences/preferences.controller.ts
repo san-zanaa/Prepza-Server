@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
-import { ApiError } from "../../utils/ApiError";
-import { ApiResponse } from "../../utils/ApiResponse";
-import { asyncHandler } from "../../utils/asyncHandler";
-import { getPreferences, updatePreferences } from "./preferences.service";
-import type { UpdatePreferencesInput } from "./preferences.schemas";
+import { ApiError } from "../../utils/ApiError.js";
+import { ApiResponse } from "../../utils/ApiResponse.js";
+import { asyncHandler } from "../../utils/asyncHandler.js";
+import { getPreferences, updatePreferences } from "./preferences.service.js";
+import type { UpdatePreferencesInput } from "./preferences.schemas.js";
 
 function requireUserId(req: Request): string {
   if (!req.user) {
