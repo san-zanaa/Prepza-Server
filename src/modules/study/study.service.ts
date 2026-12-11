@@ -44,19 +44,29 @@ const defaults: Omit<StudyProfile, "_id" | "userId"> = {
   pomodoroSettings: POMODORO_DEFAULTS,
 };
 
-export async function createStudyIndexes(): Promise<void> {
-  await Promise.all([
+let studyIndexes: Promise<void> | undefined;
+
+export function createStudyIndexes(): Promise<void> {
+  studyIndexes ??= Promise.all([
     sessions().createIndex({ userId: 1, endedAt: -1, _id: -1 }),
     sessions().createIndex({ userId: 1, startedAt: 1, endedAt: 1 }, { unique: true }),
     days().createIndex({ userId: 1, dateKey: 1 }, { unique: true }),
     profiles().createIndex({ userId: 1 }, { unique: true }),
-  ]);
+  ]).then(
+    () => undefined,
+    (error: unknown) => {
+      studyIndexes = undefined;
+      throw error;
+    }
+  );
+  return studyIndexes;
 }
 
 async function writeStudy<T>(
   userId: string,
   write: (profile: StudyProfile, session: ClientSession) => Promise<T>
 ): Promise<T> {
+  await createStudyIndexes();
   try {
     await profiles().updateOne(
       { _id: userId }, { $setOnInsert: { ...defaults, userId } }, { upsert: true }

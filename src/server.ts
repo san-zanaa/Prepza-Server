@@ -1,5 +1,5 @@
 import http from "node:http";
-import { createApp } from "./app";
+import app from "./app";
 import { closeDatabase, connectDatabase } from "./config/database";
 import { env, isProduction } from "./config/env";
 import { createStudyIndexes } from "./modules/study/study.service";
@@ -14,7 +14,6 @@ async function main(): Promise<void> {
   await createStudyIndexes();
   logger.info("Database connected", { database: env.DB_NAME, environment: env.NODE_ENV });
 
-  const app = createApp();
   const server = http.createServer(app);
 
   // Slowloris / stalled-client protection.

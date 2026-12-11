@@ -39,7 +39,7 @@ const accessLogFormat: morgan.FormatFn<Request, Response> = (tokens, req, res) =
   return null;
 };
 
-export function createApp(): Express {
+function createApp(): Express {
   const app = express();
 
   // Behind a reverse proxy (nginx, Cloudflare) this makes `req.ip` and
@@ -127,3 +127,5 @@ export function createApp(): Express {
 
   return app;
 }
+
+export default createApp();

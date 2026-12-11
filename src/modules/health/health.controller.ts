@@ -32,5 +32,6 @@ export async function getHealth(_req: Request, res: Response): Promise<void> {
     checks: { database: dbUp ? "up" : "down" },
   };
 
+  res.set("Cache-Control", "no-store");
   ApiResponse.success(res, payload, dbUp ? "Service is healthy" : "Service degraded", dbUp ? 200 : 503);
 }

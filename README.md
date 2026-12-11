@@ -50,7 +50,7 @@ The sibling `Prepza` Next.js app uses this service for sign-in and Focus Hub. Se
 
 | Concern | Choice | Version |
 | --- | --- | --- |
-| Runtime | Node.js | ≥ 20 (verified on 24.18.0) |
+| Runtime | Node.js | 24.x |
 | Language | TypeScript (CommonJS, `strict`) | 5.9.3 |
 | HTTP | Express | 5.3.0 |
 | Validation | Zod | 4.6.7 |
@@ -171,7 +171,8 @@ their password instead.
 
 Study writes use MongoDB transactions across three collections. Use Atlas
 or a MongoDB replica set with transaction support for local development.
-The server creates the study indexes before accepting requests.
+The standalone server creates the study indexes before accepting requests.
+On Vercel, the first study write waits for the same indexes to be ready.
 
 - `study_sessions` stores accepted sessions and their source. Existing sessions without a source are returned as `full`. The newest-first index supports pagination, and a unique user/start/end index guards against duplicate submissions.
 - `study_days` stores daily totals and goal snapshots with a unique index on `(userId, dateKey)`. Each day can earn its goal bonus once.
@@ -198,3 +199,17 @@ checks to verify the API:
 4. Submit a 600-second session from 23:55 to 00:05 Dhaka time on two
    otherwise empty dates. Confirm that the calendar returns 300 seconds for
    each date and preserves their goal snapshots.
+
+## 17. Production deployment
+
+Vercel uses the Express app exported by `src/app.ts`. Add `MONGODB_URI`,
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `FRONTEND_URL` to the Vercel
+Production environment. Set `DB_NAME` if the existing database uses a name
+other than `tools`. With the Next.js proxy, both URLs should use the public
+frontend origin. Add the Google credentials if Google sign-in is enabled.
+
+After deployment, `GET /` checks that Express is running. `GET /api/health`
+checks MongoDB and returns HTTP 200 when the database responds or HTTP 503
+when it cannot be reached. If health returns 503, check the database URI,
+database user permissions, and whether the MongoDB deployment allows
+connections from the Vercel function.
