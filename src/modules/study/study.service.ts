@@ -49,10 +49,18 @@ let studyIndexes: Promise<void> | undefined;
 export function createStudyIndexes(): Promise<void> {
   studyIndexes ??= Promise.all([
     sessions().createIndex({ userId: 1, endedAt: -1, _id: -1 }),
-    sessions().createIndex({ userId: 1, startedAt: 1, endedAt: 1 }, { unique: true }),
+    sessions().createIndex(
+      { userId: 1, source: 1, startedAt: 1, endedAt: 1 },
+      { unique: true, name: "user_source_session_times_unique" }
+    ),
     days().createIndex({ userId: 1, dateKey: 1 }, { unique: true }),
     profiles().createIndex({ userId: 1 }, { unique: true }),
-  ]).then(
+  ]).then(async () => {
+    const existing = await sessions().indexes();
+    if (existing.some(({ name }) => name === "userId_1_startedAt_1_endedAt_1")) {
+      await sessions().dropIndex("userId_1_startedAt_1_endedAt_1");
+    }
+  }).then(
     () => undefined,
     (error: unknown) => {
       studyIndexes = undefined;
@@ -60,6 +68,63 @@ export function createStudyIndexes(): Promise<void> {
     }
   );
   return studyIndexes;
+}
+
+type MillisecondInterval = { startedAt: number; endedAt: number };
+
+function mergeIntervals(intervals: MillisecondInterval[]) {
+  const sorted = intervals
+    .filter(({ startedAt, endedAt }) => endedAt > startedAt)
+    .sort((left, right) => left.startedAt - right.startedAt);
+  const merged: MillisecondInterval[] = [];
+  for (const interval of sorted) {
+    const previous = merged.at(-1);
+    if (!previous || interval.startedAt > previous.endedAt) {
+      merged.push({ ...interval });
+    } else {
+      previous.endedAt = Math.max(previous.endedAt, interval.endedAt);
+    }
+  }
+  return merged;
+}
+
+function subtractIntervals(
+  source: MillisecondInterval[],
+  excluded: MillisecondInterval[]
+) {
+  const exclusions = mergeIntervals(excluded);
+  const remaining: MillisecondInterval[] = [];
+  for (const interval of source) {
+    let cursor = interval.startedAt;
+    for (const exclusion of exclusions) {
+      if (exclusion.endedAt <= cursor) continue;
+      if (exclusion.startedAt >= interval.endedAt) break;
+      if (exclusion.startedAt > cursor) {
+        remaining.push({
+          startedAt: cursor,
+          endedAt: Math.min(exclusion.startedAt, interval.endedAt),
+        });
+      }
+      cursor = Math.max(cursor, exclusion.endedAt);
+      if (cursor >= interval.endedAt) break;
+    }
+    if (cursor < interval.endedAt) {
+      remaining.push({ startedAt: cursor, endedAt: interval.endedAt });
+    }
+  }
+  return remaining;
+}
+
+function coveredIntervals(record: StudySession): MillisecondInterval[] {
+  return record.intervals?.length
+    ? record.intervals.map(({ startedAt, endedAt }) => ({
+        startedAt: startedAt.getTime(),
+        endedAt: endedAt.getTime(),
+      }))
+    : [{
+        startedAt: record.startedAt.getTime(),
+        endedAt: record.endedAt.getTime(),
+      }];
 }
 
 async function writeStudy<T>(
@@ -142,21 +207,52 @@ export function recordSession(userId: string, input: SessionInput, timezone: str
   const dateAt = dayFormatter(timezone);
   const start = input.startedAt.getTime();
   const today = dateAt(Date.now());
-  const allocations = splitSession(start, input.endedAt.getTime(), input.durationSeconds, timezone);
   return writeStudy(userId, async (profile, session) => {
     const previous = await sessions().findOne({
       userId, startedAt: input.startedAt, endedAt: input.endedAt,
+      $or: [
+        { source: input.source },
+        ...(input.source === "full" ? [{ source: { $exists: false } }] : []),
+      ],
     }, { session });
     if (previous) {
       const source = previous.source ?? "full";
       if (source !== input.source || previous.durationSeconds !== input.durationSeconds
-        || previous.subject !== input.subject) {
+        || previous.subject !== input.subject
+        || JSON.stringify(coveredIntervals(previous)) !== JSON.stringify(
+          (input.intervals?.length
+            ? input.intervals.map(({ startedAt, endedAt }) => ({
+                startedAt: startedAt.getTime(), endedAt: endedAt.getTime(),
+              }))
+            : [{ startedAt: start, endedAt: input.endedAt.getTime() }])
+        )) {
         throw ApiError.conflict("A session already exists for these timestamps");
       }
       return { ...previous, source };
     }
 
     const record = { ...input, userId, dateKey: dateAt(start) };
+    const overlaps = await sessions().find({
+      userId,
+      startedAt: { $lt: input.endedAt },
+      endedAt: { $gt: input.startedAt },
+    }, { session }).toArray();
+    const requestedIntervals = input.intervals?.length
+      ? input.intervals.map(({ startedAt, endedAt }) => ({
+          startedAt: startedAt.getTime(), endedAt: endedAt.getTime(),
+        }))
+      : [{ startedAt: start, endedAt: input.endedAt.getTime() }];
+    const creditedIntervals = subtractIntervals(
+      requestedIntervals,
+      overlaps.flatMap(coveredIntervals)
+    );
+    const allocations = creditedIntervals.flatMap(({ startedAt, endedAt }) => {
+      const seconds = Math.floor((endedAt - startedAt) / 1000);
+      return seconds > 0
+        ? splitSession(startedAt, endedAt, seconds, timezone)
+        : [];
+    });
+    const addedSeconds = allocations.reduce((total, allocation) => total + allocation.seconds, 0);
     const { insertedId } = await sessions().insertOne(record, { session });
     let bonuses = 0;
     for (const { dateKey, seconds } of allocations) {
@@ -171,7 +267,7 @@ export function recordSession(userId: string, input: SessionInput, timezone: str
       if (!day) throw ApiError.internal("Study day could not be updated");
       bonuses += await setDayGoal(day, day.goalSecondsSnapshot, session);
     }
-    await updateProgress(profile, today, input.durationSeconds, bonuses, session);
+    await updateProgress(profile, today, addedSeconds, bonuses, session);
     return { ...record, _id: insertedId };
   });
 }

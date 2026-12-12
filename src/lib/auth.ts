@@ -27,6 +27,7 @@ export const auth = betterAuth({
 
   account: {
     accountLinking: {
+      requireLocalEmailVerified: false,
       // Google vouches for the address it returns, so a Google identity can
       // be linked into an existing Prepza account on first sign-in instead of
       // failing with "account not linked".

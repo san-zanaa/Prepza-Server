@@ -53,12 +53,20 @@ export const timezoneQuery = z.strictObject({ timezone });
 export const emptyBody = z.strictObject({}).optional();
 
 const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+const sessionInterval = z.strictObject({
+  startedAt: timestamp,
+  endedAt: timestamp,
+}).refine(({ startedAt, endedAt }) => endedAt > startedAt, {
+  path: ["endedAt"],
+  message: "Interval end must follow its start",
+});
 export const sessionBody = z.strictObject({
   source: z.enum(["pomodoro", "full"]),
   subject: z.string().trim().min(1).max(40).optional(),
   startedAt: timestamp,
   endedAt: timestamp,
   durationSeconds: z.number().int().min(1).max(16 * 3600),
+  intervals: z.array(sessionInterval).min(1).max(512).optional(),
 }).refine(({ startedAt, endedAt }) => endedAt > startedAt && endedAt.getTime() <= Date.now(), {
   path: ["endedAt"],
   message: "End must follow start and cannot be in the future",
@@ -66,6 +74,21 @@ export const sessionBody = z.strictObject({
   durationSeconds <= (endedAt.getTime() - startedAt.getTime()) / 1000, {
   path: ["durationSeconds"],
   message: "Duration cannot exceed elapsed time",
+}).refine(({ startedAt, endedAt, durationSeconds, intervals }) => {
+  if (!intervals) return true;
+  let previousEnd = startedAt.getTime();
+  let totalSeconds = 0;
+  for (const interval of intervals) {
+    const start = interval.startedAt.getTime();
+    const end = interval.endedAt.getTime();
+    if (start < previousEnd || end > endedAt.getTime()) return false;
+    totalSeconds += Math.floor((end - start) / 1000);
+    previousEnd = end;
+  }
+  return totalSeconds === durationSeconds;
+}, {
+  path: ["intervals"],
+  message: "Intervals must be ordered within the session and match its duration",
 });
 
 export const sessionQuery = timezoneQuery.extend({
