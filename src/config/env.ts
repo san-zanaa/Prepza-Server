@@ -30,8 +30,8 @@ const EnvSchema = z
     BETTER_AUTH_SECRET: z
       .string()
       .min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
-    BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }),
     FRONTEND_URL: z.url({ protocol: /^https?$/ }),
+    BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }).optional(),
     GOOGLE_CLIENT_ID: z.string().trim().optional(),
     GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
 
@@ -77,10 +77,10 @@ export const env: Env = loadEnv();
 export const isProduction = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
 
+/** Public origin serving the Next.js auth proxy and receiving OAuth callbacks. */
+export const authOrigin = new URL(env.FRONTEND_URL).origin;
+
 /** Normalised origins (no trailing slash) for CORS + Better Auth trust list. */
 export const allowedOrigins: string[] = Array.from(
-  new Set([env.FRONTEND_URL, env.BETTER_AUTH_URL].map((origin) => origin.replace(/\/$/, "")))
+  new Set([authOrigin, ...(env.BETTER_AUTH_URL ? [new URL(env.BETTER_AUTH_URL).origin] : [])])
 );
-
-/** Origin of the backend itself — also always trusted by Better Auth. */
-export const serverOrigin = env.BETTER_AUTH_URL.replace(/\/$/, "");

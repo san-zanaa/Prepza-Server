@@ -151,12 +151,19 @@ sign-in; email and password sign-in stays available.
 | --- | --- | --- |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `/api/auth/callback/google` |
 
-Register the complete callback URL with Google using the origin in
-`BETTER_AUTH_URL` — `http://localhost:5000/api/auth/callback/google` in
-development. When using the frontend proxy in production, set
-`BETTER_AUTH_URL` and `FRONTEND_URL` to the public frontend origin so OAuth
-starts and returns on the same host. Keep `PREPZA_API_URL` pointed at the
-Express upstream.
+In Google Cloud, open the Web application OAuth client matching
+`GOOGLE_CLIENT_ID` and add the complete callback under **Authorized redirect
+URIs**. Better Auth derives the callback from `FRONTEND_URL` on Prepza-Server.
+
+| Environment | `FRONTEND_URL` on Prepza-Server | Authorized redirect URI |
+| --- | --- | --- |
+| Local | `http://localhost:3000` | `http://localhost:3000/api/auth/callback/google` |
+| Vercel production | `https://prepza-pi.vercel.app` | `https://prepza-pi.vercel.app/api/auth/callback/google` |
+
+Set `PREPZA_API_URL=https://prepza-server.vercel.app` on the production frontend
+so its `/api/auth/*` routes reach Express. Start sign-in on the configured
+frontend domain so the OAuth state cookie is available on the callback. Vercel
+environment changes take effect on a new deployment.
 
 Restart the server after changing `.env`; the credentials are read once at
 startup.
@@ -203,10 +210,10 @@ checks to verify the API:
 ## 17. Production deployment
 
 Vercel uses the Express app exported by `src/app.ts`. Add `MONGODB_URI`,
-`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `FRONTEND_URL` to the Vercel
-Production environment. Set `DB_NAME` if the existing database uses a name
-other than `tools`. With the Next.js proxy, both URLs should use the public
-frontend origin. Add the Google credentials if Google sign-in is enabled.
+`BETTER_AUTH_SECRET`, and `FRONTEND_URL` to the Vercel Production environment.
+Set `DB_NAME` if the existing database uses a name other than `tools`. Add
+the Google credentials when Google sign-in is enabled. `BETTER_AUTH_URL` can
+optionally retain an additional trusted origin for existing direct API callers.
 
 After deployment, `GET /` checks that Express is running. `GET /api/health`
 checks MongoDB and returns HTTP 200 when the database responds or HTTP 503

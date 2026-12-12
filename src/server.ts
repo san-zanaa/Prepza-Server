@@ -1,7 +1,7 @@
 import http from "node:http";
 import app from "./app.js";
 import { closeDatabase, connectDatabase } from "./config/database.js";
-import { env, isProduction } from "./config/env.js";
+import { authOrigin, env, isProduction } from "./config/env.js";
 import { createStudyIndexes } from "./modules/study/study.service.js";
 import { logger } from "./utils/logger.js";
 
@@ -33,8 +33,7 @@ async function main(): Promise<void> {
   const port = typeof address === "object" && address ? address.port : env.PORT;
   logger.info("Server listening", {
     url: `http://localhost:${port}`,
-    authBase: env.BETTER_AUTH_URL,
-    frontend: env.FRONTEND_URL,
+    authBase: authOrigin,
   });
 
   // --- Graceful shutdown --------------------------------------------------

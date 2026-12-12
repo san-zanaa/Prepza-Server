@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { allowedOrigins, env } from "../config/env.js";
+import { allowedOrigins, authOrigin, env } from "../config/env.js";
 import { getDb, getMongoClient } from "../config/database.js";
 
 export const AUTH_ROUTES_BASE = "/api/auth";
@@ -12,7 +12,8 @@ function oauthCredentials(clientId?: string, clientSecret?: string) {
 /** The Next.js frontend proxies sign-in to this Better Auth instance. */
 export const auth = betterAuth({
   appName: "Prepza",
-  baseURL: env.BETTER_AUTH_URL,
+  baseURL: authOrigin,
+  basePath: AUTH_ROUTES_BASE,
   secret: env.BETTER_AUTH_SECRET,
 
   trustedOrigins: allowedOrigins,
