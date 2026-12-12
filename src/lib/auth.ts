@@ -1,7 +1,9 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { getSessionCookie } from "better-auth/cookies";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { allowedOrigins, authOrigin, env } from "../config/env.js";
-import { getDb, getMongoClient } from "../config/database.js";
+import { connectDatabase, getDb, getMongoClient } from "../config/database.js";
 
 export const AUTH_ROUTES_BASE = "/api/auth";
 
@@ -19,6 +21,21 @@ export const auth = betterAuth({
   trustedOrigins: allowedOrigins,
 
   database: mongodbAdapter(getDb(), { client: getMongoClient() }),
+
+  hooks: {
+    before: createAuthMiddleware(async ({ path, headers }) => {
+      if (path === "/get-session" && (!headers || !getSessionCookie(headers))) return;
+      if (path === "/error" || path === "/ok") return;
+
+      try {
+        await connectDatabase();
+      } catch {
+        throw new APIError("SERVICE_UNAVAILABLE", {
+          message: "Authentication is temporarily unavailable. Please try again shortly.",
+        });
+      }
+    }),
+  },
 
   socialProviders: {
     // Google is the only social provider. Email/password sign-in keeps

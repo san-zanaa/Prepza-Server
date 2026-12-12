@@ -1,5 +1,6 @@
 import { MongoClient, type Db } from "mongodb";
 import { env } from "./env.js";
+import { logger } from "../utils/logger.js";
 
 /**
  * Single shared MongoClient for the whole process.
@@ -30,18 +31,19 @@ export function getDb(): Db {
   return getMongoClient().db(env.DB_NAME);
 }
 
-/** Connect before listening so the first request never races the handshake. */
+/** Share an in-flight connection and let later callers reconnect after a failed handshake. */
 export async function connectDatabase(): Promise<void> {
   if (!connecting) {
     connecting = getMongoClient()
       .connect()
-      .then((connected) => {
-        // Touch the target database so a bad DB name fails at startup.
-        return connected.db(env.DB_NAME).command({ ping: 1 }).then(() => connected);
-      })
       .catch((error: unknown) => {
-        connecting = null;
+        logger.warn("MongoDB connection failed", {
+          errorType: error instanceof Error ? error.name : "UnknownError",
+        });
         throw error;
+      })
+      .finally(() => {
+        connecting = null;
       });
   }
   await connecting;
@@ -49,11 +51,9 @@ export async function connectDatabase(): Promise<void> {
 
 /** Idempotent, safe to call from signal handlers. */
 export async function closeDatabase(): Promise<void> {
-  const pending = connecting;
-  connecting = null;
-  if (pending) {
+  if (connecting) {
     try {
-      await pending;
+      await connecting;
     } catch {
       // Connection never established — nothing to close.
     }
@@ -67,6 +67,7 @@ export async function closeDatabase(): Promise<void> {
 
 export async function pingDatabase(): Promise<boolean> {
   try {
+    await connectDatabase();
     await getDb().command({ ping: 1 });
     return true;
   } catch {
